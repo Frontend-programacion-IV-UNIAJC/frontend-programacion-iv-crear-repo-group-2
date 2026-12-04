@@ -21,6 +21,12 @@ import Layout from "../layouts/Layout.astro";
         <li>Sistema de diseño centralizado en variables CSS.</li>
         <li>Navegación siempre visible sin menú hamburguesa.</li>
         <li>Estructura semántica y foco de teclado visible.</li>
+        <li>
+          Datos e imágenes reales de especies en Colombia obtenidos desde la
+          <a href="https://api.inaturalist.org/v1/docs/" target="_blank" rel="noopener noreferrer">
+            API pública de iNaturalist
+          </a>, con respaldo local automático.
+        </li>
       </ul>
     </div>
 
@@ -28,8 +34,13 @@ import Layout from "../layouts/Layout.astro";
       <p class="rotulo">Ficha técnica</p>
       <p><strong>Generador:</strong> Astro (sitio estático)</p>
       <p><strong>Estilos:</strong> CSS propio con variables</p>
+      <p>
+        <strong>Fuente de datos:</strong>
+        <a href="https://api.inaturalist.org/v1/docs/" target="_blank" rel="noopener noreferrer">
+          iNaturalist API v1
+        </a>
+      </p>
       <p><strong>Equipo:</strong> David Quiñones y Miguel Reinel (Grupo 2)</p>
-      <p><strong>Publicación:</strong> GitHub Pages con GitHub Actions</p>
     </aside>
   </section>
 </Layout>
