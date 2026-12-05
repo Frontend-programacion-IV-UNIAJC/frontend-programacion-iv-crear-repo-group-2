@@ -4,7 +4,12 @@ const paginas = Array.from({ length: totalPaginas }, (_, i) => i + 1);
 ---
 
 <nav class="paginacion" aria-label="Paginación del catálogo">
-  <button class="pag__btn" type="button" disabled={paginaActual === 1}>
+  <button
+    class="pag__btn"
+    type="button"
+    data-accion="anterior"
+    disabled={paginaActual === 1}
+  >
     Anterior
   </button>
 
@@ -14,6 +19,7 @@ const paginas = Array.from({ length: totalPaginas }, (_, i) => i + 1);
         <button
           class:list={["pag__num", { "pag__num--activa": num === paginaActual }]}
           type="button"
+          data-pagina={num}
           aria-current={num === paginaActual ? "page" : undefined}
         >
           {num}
@@ -22,7 +28,12 @@ const paginas = Array.from({ length: totalPaginas }, (_, i) => i + 1);
     ))}
   </ul>
 
-  <button class="pag__btn" type="button" disabled={paginaActual === totalPaginas}>
+  <button
+    class="pag__btn"
+    type="button"
+    data-accion="siguiente"
+    disabled={paginaActual === totalPaginas}
+  >
     Siguiente
   </button>
 </nav>
@@ -65,7 +76,8 @@ const paginas = Array.from({ length: totalPaginas }, (_, i) => i + 1);
     cursor: not-allowed;
   }
 
-  .pag__num--activa {
+  .pag__num--activa,
+  .pag__num[aria-current="page"] {
     background: var(--color-marca);
     border-color: var(--color-marca);
     color: #ffffff;

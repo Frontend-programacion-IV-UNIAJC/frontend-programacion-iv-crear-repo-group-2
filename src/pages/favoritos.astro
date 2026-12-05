@@ -1,8 +1,11 @@
 ---
 import Layout from "../layouts/Layout.astro";
 import Boton from "../components/ui/Boton.astro";
+import CardGrid from "../components/catalogo/CardGrid.astro";
+import { obtenerEspecies } from "../services/api.js";
 
 const base = import.meta.env.BASE_URL;
+const especies = await obtenerEspecies();
 ---
 
 <Layout
@@ -13,14 +16,70 @@ const base = import.meta.env.BASE_URL;
   <section class="contenedor">
     <p class="rotulo">Guardadas</p>
     <h1>Tus especies favoritas</h1>
-    <p class="subtitulo">
-      Todavía no has guardado ninguna especie. Explora el catálogo para agregar tus favoritas.
-    </p>
-    <Boton href={`${base}catalogo`}>Ir al catálogo</Boton>
+    <p id="favoritos-contador" class="contador" role="status"></p>
+
+    <CardGrid especies={especies} mostrar={0} />
+
+    <div id="favoritos-vacio" class="vacio">
+      <p class="subtitulo">
+        Todavía no has guardado ninguna especie. Explora el catálogo para agregar tus favoritas.
+      </p>
+      <Boton href={`${base}catalogo`}>Ir al catálogo</Boton>
+    </div>
   </section>
 </Layout>
 
+<script>
+  const CLAVE_FAVS = "rutaviva_favoritos";
+  const items = Array.from(document.querySelectorAll(".rejilla > li"));
+  const contador = document.getElementById("favoritos-contador");
+  const vacio = document.getElementById("favoritos-vacio");
+
+  function leerFavoritos() {
+    try {
+      const guardado = localStorage.getItem(CLAVE_FAVS);
+      return guardado ? JSON.parse(guardado) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function actualizarFavoritos() {
+    const conjunto = new Set(leerFavoritos().map(String));
+    let visibles = 0;
+
+    items.forEach((item) => {
+      const id = item.dataset.id || "";
+      const esFav = conjunto.has(id);
+      item.hidden = !esFav;
+      if (esFav) visibles++;
+    });
+
+    if (contador) {
+      contador.textContent =
+        visibles === 0
+          ? ""
+          : visibles === 1
+          ? "Tienes 1 especie guardada"
+          : `Tienes ${visibles} especies guardadas`;
+    }
+
+    if (vacio) {
+      vacio.hidden = visibles > 0;
+    }
+  }
+
+  window.addEventListener("favoritos:cambio", actualizarFavoritos);
+  actualizarFavoritos();
+</script>
+
 <style>
+  .contador {
+    font-size: var(--texto-s);
+    color: var(--color-texto-tenue);
+    margin: 0 0 var(--esp-4);
+  }
+
   .subtitulo {
     max-width: var(--ancho-lectura);
     color: var(--color-texto-tenue);

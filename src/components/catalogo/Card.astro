@@ -37,10 +37,78 @@ const inicial = (nombre || "?").charAt(0).toUpperCase();
       </div>
     </div>
   </a>
+
+  <button
+    class="tarjeta__fav"
+    type="button"
+    data-fav={id}
+    data-nombre={nombre}
+    aria-pressed="false"
+    aria-label={`Guardar ${nombre} en favoritos`}
+  >
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+      <path d="M12 21s-7-4.35-9.33-8.36C.74 9.33 2.45 5 6.3 5c2.1 0 3.6 1.15 4.45 2.45C11.6 6.15 13.1 5 15.2 5c3.85 0 5.56 4.33 3.63 7.64C19 16.65 12 21 12 21z" />
+    </svg>
+  </button>
 </article>
+
+<script>
+  const CLAVE_FAVS = "rutaviva_favoritos";
+
+  function leerFavoritos() {
+    try {
+      const guardado = localStorage.getItem(CLAVE_FAVS);
+      return guardado ? JSON.parse(guardado) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function sincronizarBotones(lista) {
+    const conjunto = new Set(lista.map(String));
+    document.querySelectorAll("[data-fav]").forEach((btn) => {
+      const id = btn.dataset.fav || "";
+      const nombre = btn.dataset.nombre || "especie";
+      const activo = conjunto.has(id);
+      btn.setAttribute("aria-pressed", String(activo));
+      btn.setAttribute(
+        "aria-label",
+        activo ? `Quitar ${nombre} de favoritos` : `Guardar ${nombre} en favoritos`
+      );
+    });
+  }
+
+  if (!window.__rutavivaFavsInit) {
+    window.__rutavivaFavsInit = true;
+
+    document.addEventListener("click", (evento) => {
+      const btn = evento.target.closest("[data-fav]");
+      if (!btn) return;
+
+      const id = btn.dataset.fav;
+      if (!id) return;
+
+      const lista = leerFavoritos().map(String);
+      const existe = lista.includes(id);
+      const nuevaLista = existe ? lista.filter((item) => item !== id) : [...lista, id];
+
+      try {
+        localStorage.setItem(CLAVE_FAVS, JSON.stringify(nuevaLista));
+      } catch {
+        // Ignora si el almacenamiento está bloqueado
+      }
+
+      sincronizarBotones(nuevaLista);
+      window.dispatchEvent(new CustomEvent("favoritos:cambio", { detail: nuevaLista }));
+    });
+  }
+
+  sincronizarBotones(leerFavoritos());
+</script>
 
 <style>
   .tarjeta {
+    position: relative;
     background: var(--color-fondo);
     border: 1px solid var(--color-borde);
     border-radius: var(--radio-m);
@@ -110,6 +178,43 @@ const inicial = (nombre || "?").charAt(0).toUpperCase();
     font-weight: 600;
     padding: 0.25rem 0.65rem;
     border-radius: var(--radio-pill);
+  }
+
+  .tarjeta__fav {
+    position: absolute;
+    top: var(--esp-3);
+    right: var(--esp-3);
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--color-borde);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.92);
+    color: var(--color-texto-tenue);
+    cursor: pointer;
+    box-shadow: var(--sombra-s);
+    transition: transform var(--transicion), color var(--transicion), border-color var(--transicion);
+  }
+
+  .tarjeta__fav:hover {
+    transform: scale(1.06);
+    border-color: var(--color-marca-borde);
+  }
+
+  .tarjeta__fav svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+  }
+
+  .tarjeta__fav[aria-pressed="true"] {
+    color: #c62828;
+    border-color: #f3c4c4;
+  }
+
+  .tarjeta__fav[aria-pressed="true"] svg {
+    fill: currentColor;
   }
 
   .tarjeta__cuerpo {

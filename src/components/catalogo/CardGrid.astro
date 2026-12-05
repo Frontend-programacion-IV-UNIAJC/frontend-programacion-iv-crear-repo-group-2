@@ -1,17 +1,40 @@
 ---
 import Card from "./Card.astro";
 
-const { especies = [] } = Astro.props;
+const { especies = [], mostrar = especies.length } = Astro.props;
+
+const normalizar = (texto = "") =>
+  String(texto)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
 ---
 
-<div class="rejilla">
-  {especies.map((especie) => <Card especie={especie} />)}
-</div>
+<ul class="rejilla">
+  {especies.map((especie, i) => (
+    <li
+      hidden={i >= mostrar}
+      data-id={especie.id}
+      data-reino={especie.reino}
+      data-familia={especie.familia}
+      data-buscar={normalizar(
+        [especie.nombre, especie.cientifico, especie.reino, especie.familia, especie.region]
+          .filter(Boolean)
+          .join(" ")
+      )}
+    >
+      <Card especie={especie} />
+    </li>
+  ))}
+</ul>
 
 <style>
   .rejilla {
     display: grid;
     gap: var(--esp-4);
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    list-style: none;
+    margin: 0;
+    padding: 0;
   }
 </style>

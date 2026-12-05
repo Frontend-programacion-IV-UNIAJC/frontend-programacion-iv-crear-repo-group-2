@@ -1,10 +1,13 @@
 ---
 import Layout from "../layouts/Layout.astro";
-import Card from "../components/catalogo/Card.astro";
+import CardGrid from "../components/catalogo/CardGrid.astro";
+import Paginacion from "../components/catalogo/Paginacion.astro";
 import { obtenerEspecies, obtenerFiltros } from "../services/api.js";
 
 const especies = await obtenerEspecies();
 const { reinos, familias } = obtenerFiltros(especies);
+const POR_PAGINA = 6;
+const totalPaginas = Math.max(1, Math.ceil(especies.length / POR_PAGINA));
 ---
 
 <Layout
@@ -64,60 +67,159 @@ const { reinos, familias } = obtenerFiltros(especies);
       </div>
     </div>
 
-    <p id="contador" class="contador">Mostrando {especies.length} especies</p>
+    <p id="contador" class="contador" role="status">
+      Mostrando {especies.length} especies
+    </p>
 
-    <div id="rejilla-especies" class="rejilla">
-      {especies.map((especie) => <Card especie={especie} />)}
-    </div>
+    <CardGrid especies={especies} mostrar={POR_PAGINA} />
 
     <div id="estado-vacio" class="caja-vacia" hidden>
       <h2>No encontramos especies</h2>
       <p>Prueba con otro nombre o limpia los filtros para ver todo el catálogo.</p>
+      <button id="limpiar-filtros" type="button" class="btn-limpiar">
+        Ver todas
+      </button>
     </div>
+
+    <Paginacion paginaActual={1} totalPaginas={totalPaginas} />
   </section>
 </Layout>
 
 <script>
+  const POR_PAGINA = 6;
   const input = document.getElementById("campo-busqueda");
   const selectReino = document.getElementById("filtro-reino");
   const selectFamilia = document.getElementById("filtro-familia");
-  const tarjetas = Array.from(document.querySelectorAll("#rejilla-especies .tarjeta"));
+  const items = Array.from(document.querySelectorAll(".rejilla > li"));
   const contador = document.getElementById("contador");
   const vacio = document.getElementById("estado-vacio");
+  const btnLimpiar = document.getElementById("limpiar-filtros");
+  const navPag = document.querySelector(".paginacion");
+  const btnAnterior = navPag?.querySelector('[data-accion="anterior"]');
+  const btnSiguiente = navPag?.querySelector('[data-accion="siguiente"]');
+  const btnsPagina = Array.from(navPag?.querySelectorAll("[data-pagina]") || []);
 
-  function filtrar() {
-    const texto = (input?.value || "").trim().toLowerCase();
-    const reino = selectReino?.value || "";
-    const familia = selectFamilia?.value || "";
+  const estado = {
+    texto: "",
+    reino: "",
+    familia: "",
+    pagina: 1,
+  };
 
-    let visibles = 0;
+  function normalizar(texto = "") {
+    return texto
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .trim();
+  }
 
-    tarjetas.forEach((tarjeta) => {
-      const nombre = tarjeta.getAttribute("data-nombre") || "";
-      const tReino = tarjeta.getAttribute("data-reino") || "";
-      const tFamilia = tarjeta.getAttribute("data-familia") || "";
+  function cumple(item) {
+    const { buscar = "", reino = "", familia = "" } = item.dataset;
+    const coincideTexto = !estado.texto || buscar.includes(estado.texto);
+    const coincideReino = !estado.reino || reino === estado.reino;
+    const coincideFamilia = !estado.familia || familia === estado.familia;
+    return coincideTexto && coincideReino && coincideFamilia;
+  }
 
-      const coincideTexto = !texto || nombre.includes(texto);
-      const coincideReino = !reino || tReino === reino;
-      const coincideFamilia = !familia || tFamilia === familia;
+  function mostrar() {
+    const encontrados = items.filter(cumple);
+    const totalPaginas = Math.max(1, Math.ceil(encontrados.length / POR_PAGINA));
 
-      const mostrar = coincideTexto && coincideReino && coincideFamilia;
-      tarjeta.hidden = !mostrar;
-      if (mostrar) visibles++;
+    if (estado.pagina > totalPaginas) {
+      estado.pagina = totalPaginas;
+    }
+
+    const desde = (estado.pagina - 1) * POR_PAGINA;
+    const visibles = new Set(encontrados.slice(desde, desde + POR_PAGINA));
+
+    items.forEach((item) => {
+      item.hidden = !visibles.has(item);
     });
 
     if (contador) {
       contador.textContent =
-        visibles === 1 ? "Mostrando 1 especie" : `Mostrando ${visibles} especies`;
+        encontrados.length === 1
+          ? "Mostrando 1 especie"
+          : `Mostrando ${encontrados.length} especies`;
     }
+
     if (vacio) {
-      vacio.hidden = visibles > 0;
+      vacio.hidden = encontrados.length > 0;
     }
+
+    if (navPag) {
+      navPag.hidden = encontrados.length <= POR_PAGINA;
+    }
+
+    if (btnAnterior) {
+      btnAnterior.disabled = estado.pagina <= 1;
+    }
+
+    if (btnSiguiente) {
+      btnSiguiente.disabled = estado.pagina >= totalPaginas;
+    }
+
+    btnsPagina.forEach((btn) => {
+      const n = Number(btn.dataset.pagina);
+      if (btn.parentElement) {
+        btn.parentElement.hidden = n > totalPaginas;
+      }
+      const activa = n === estado.pagina;
+      btn.classList.toggle("pag__num--activa", activa);
+      if (activa) {
+        btn.setAttribute("aria-current", "page");
+      } else {
+        btn.removeAttribute("aria-current");
+      }
+    });
   }
 
-  input?.addEventListener("input", filtrar);
-  selectReino?.addEventListener("change", filtrar);
-  selectFamilia?.addEventListener("change", filtrar);
+  input?.addEventListener("input", () => {
+    estado.texto = normalizar(input.value);
+    estado.pagina = 1;
+    mostrar();
+  });
+
+  selectReino?.addEventListener("change", () => {
+    estado.reino = selectReino.value;
+    estado.pagina = 1;
+    mostrar();
+  });
+
+  selectFamilia?.addEventListener("change", () => {
+    estado.familia = selectFamilia.value;
+    estado.pagina = 1;
+    mostrar();
+  });
+
+  btnLimpiar?.addEventListener("click", () => {
+    estado.texto = "";
+    estado.reino = "";
+    estado.familia = "";
+    estado.pagina = 1;
+    if (input) input.value = "";
+    if (selectReino) selectReino.value = "";
+    if (selectFamilia) selectFamilia.value = "";
+    mostrar();
+  });
+
+  navPag?.addEventListener("click", (evento) => {
+    const btn = evento.target.closest("button");
+    if (!btn || btn.disabled) return;
+
+    if (btn.dataset.accion === "anterior") {
+      estado.pagina--;
+    } else if (btn.dataset.accion === "siguiente") {
+      estado.pagina++;
+    } else if (btn.dataset.pagina) {
+      estado.pagina = Number(btn.dataset.pagina);
+    }
+
+    mostrar();
+  });
+
+  mostrar();
 </script>
 
 <style>
@@ -208,24 +310,6 @@ const { reinos, familias } = obtenerFiltros(especies);
     margin: 0 0 var(--esp-3);
   }
 
-  .rejilla {
-    display: grid;
-    gap: var(--esp-4);
-    grid-template-columns: 1fr;
-  }
-
-  @media (min-width: 640px) {
-    .rejilla {
-      grid-template-columns: repeat(2, 1fr);
-    }
-  }
-
-  @media (min-width: 960px) {
-    .rejilla {
-      grid-template-columns: repeat(3, 1fr);
-    }
-  }
-
   .caja-vacia {
     margin-top: var(--esp-4);
     border: 1px dashed var(--color-borde-fuerte);
@@ -237,6 +321,23 @@ const { reinos, familias } = obtenerFiltros(especies);
   }
 
   .caja-vacia p {
-    margin: 0;
+    margin: 0 0 var(--esp-4);
+  }
+
+  .btn-limpiar {
+    min-height: 44px;
+    padding: 0 var(--esp-4);
+    border-radius: var(--radio-s);
+    border: none;
+    background: var(--color-marca);
+    color: #ffffff;
+    font: inherit;
+    font-size: var(--texto-s);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .btn-limpiar:hover {
+    background: var(--color-marca-oscura);
   }
 </style>
