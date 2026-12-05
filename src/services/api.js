@@ -1,5 +1,5 @@
 // src/services/api.js
-// Único archivo que habla con la API pública de iNaturalist.
+// Único archivo que habla con la API pública de iNaturalist (solo animales).
 // Si la API falla o tarda más de 8s, usa datos-de-prueba.js como red de seguridad.
 
 import { especies as especiesDePrueba } from "../data/datos-de-prueba.js";
@@ -7,8 +7,6 @@ import { especies as especiesDePrueba } from "../data/datos-de-prueba.js";
 const API_BASE = "https://api.inaturalist.org/v1";
 
 const GRUPOS_ES = {
-  Plantae: { reino: "Plantae", grupo: "Plantas" },
-  Fungi: { reino: "Fungi", grupo: "Hongos" },
   Aves: { reino: "Animalia", grupo: "Aves" },
   Mammalia: { reino: "Animalia", grupo: "Mamíferos" },
   Reptilia: { reino: "Animalia", grupo: "Reptiles" },
@@ -19,11 +17,15 @@ const GRUPOS_ES = {
   Mollusca: { reino: "Animalia", grupo: "Moluscos" },
 };
 
+const SOLO_ANIMALES_PRUEBA = especiesDePrueba.filter(
+  (e) => e.reino === "Animalia"
+);
+
 function adaptarEspecie(item) {
   const taxon = item.taxon || {};
   const infoGrupo = GRUPOS_ES[taxon.iconic_taxon_name] || {
     reino: "Animalia",
-    grupo: taxon.iconic_taxon_name || "Biodiversidad",
+    grupo: taxon.iconic_taxon_name || "Fauna",
   };
 
   return {
@@ -33,7 +35,7 @@ function adaptarEspecie(item) {
     reino: infoGrupo.reino,
     familia: infoGrupo.grupo,
     region: "Colombia",
-    estado: `${(item.count ||        0).toLocaleString("es-CO")} registros`,
+    estado: `${(item.count || 0).toLocaleString("es-CO")} registros`,
     imagen: taxon.default_photo?.medium_url || "",
     wikipedia: taxon.wikipedia_url || "",
   };
@@ -53,19 +55,25 @@ export async function obtenerEspecies() {
 
     if (!colombia?.id) throw new Error("No se encontró Colombia en iNaturalist");
 
-    const url = `${API_BASE}/observations/species_counts?place_id=${colombia.id}&verifiable=true&locale=es&per_page=48`;
+    const grupos = Object.keys(GRUPOS_ES).join(",");
+    const url = `${API_BASE}/observations/species_counts?place_id=${colombia.id}&iconic_taxa=${grupos}&verifiable=true&locale=es&per_page=48`;
     const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
     if (!res.ok) throw new Error(`Error API: ${res.status}`);
 
     const data = await res.json();
     const lista = (data.results || [])
-      .filter((item) => item.taxon?.default_photo?.medium_url)
+      .filter(
+        (item) =>
+          item.taxon?.default_photo?.medium_url &&
+          item.taxon?.iconic_taxon_name !== "Plantae" &&
+          item.taxon?.iconic_taxon_name !== "Fungi"
+      )
       .map(adaptarEspecie);
 
-    return lista.length > 0 ? lista : especiesDePrueba;
+    return lista.length > 0 ? lista : SOLO_ANIMALES_PRUEBA;
   } catch (error) {
     console.warn("[api] Usando datos de prueba por fallo en iNaturalist:", error);
-    return especiesDePrueba;
+    return SOLO_ANIMALES_PRUEBA;
   }
 }
 
