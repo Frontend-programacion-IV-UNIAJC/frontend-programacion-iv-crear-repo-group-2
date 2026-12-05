@@ -1,43 +1,30 @@
-# Astro Starter Kit: Minimal
+# RutaViva — Biodiversidad de Colombia
 
-```sh
-npm create astro@latest -- --template minimal
-```
+Catálogo web interactivo para explorar especies de fauna y flora en Colombia, desarrollado con **Astro** para la asignatura *Programación IV — Frontend y Experiencia de Usuario* (UNIAJC).
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+## Enlaces del proyecto
 
-## 🚀 Project Structure
+- **Sitio publicado:** https://frontend-programacion-iv-uniajc.github.io/frontend-programacion-iv-crear-repo-group-2/
+- **Prototipo en Figma:** https://www.figma.com/design/oqWeBZnHQRzaARZrkcOtMr/ruta-viva?node-id=32-5&t=cXZy7WvfzwHuV2St-1
 
-Inside of your Astro project, you'll see the following folders and files:
+## Funcionalidades
 
-```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
-```
+- **Catálogo con datos reales:** consumo de la [API pública de iNaturalist v1](https://api.inaturalist.org/v1/docs/) filtrado para Colombia, con respaldo local automático (`src/data/datos-de-prueba.js`).
+- **Buscador y filtros en vivo:** búsqueda sin distinción de tildes ni mayúsculas, filtros por reino y familia, conteo accesible y paginación de 6 especies por página.
+- **Ficha por especie:** ruta dinámica (`/catalogo/[id]`) con clasificación taxonómica, fotografía y enlace a Wikipedia.
+- **Favoritos persistentes:** guardado en el navegador con `localStorage` y sincronización entre páginas.
+- **Formulario de contacto validado:** validación por campo con mensajes de error accesibles y confirmación de envío.
+- **Accesibilidad y rendimiento:** diseño móvil primero, sistema de variables CSS, navegación sin menú oculto, foco visible y generación estática con Astro.
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
+## Cómo ejecutarlo localmente
 
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
+1. Instalar dependencias: `npm install`
+2. Iniciar servidor local: `npm run dev`
+3. Compilar sitio estático: `npm run build`
+4. Previsualizar compilación: `npm run preview`
+5. Publicar en GitHub Pages (`gh-pages`): `npm run deploy`
 
-Any static assets, like images, can be placed in the `public/` directory.
+## Equipo (Grupo 2)
 
-## 🧞 Commands
-
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+- **David Quiñones**
+- **Miguel Reinel**
