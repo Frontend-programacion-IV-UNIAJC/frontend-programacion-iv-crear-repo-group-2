@@ -53,7 +53,7 @@ export async function obtenerEspecies() {
 
     if (!colombia?.id) throw new Error("No se encontró Colombia en iNaturalist");
 
-    const url = `${API_BASE}/observations/species_counts?place_id=${colombia.id}&verifiable=true&locale=es&per_page=18`;
+    const url = `${API_BASE}/observations/species_counts?place_id=${colombia.id}&verifiable=true&locale=es&per_page=48`;
     const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
     if (!res.ok) throw new Error(`Error API: ${res.status}`);
 
